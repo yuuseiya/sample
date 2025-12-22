@@ -1,5 +1,5 @@
 import streamlit as st
-from database import init_db, save_article
+from database import init_db, save_article, get_all_articles
 from news_service import get_latest_news, summarize_with_gemini
 
 # DB初期化
