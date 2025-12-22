@@ -2,8 +2,11 @@ import streamlit as st
 from database import init_db, save_article, get_all_articles
 from news_service import get_latest_news, summarize_with_gemini
 
+
+import google.generativeai as genai # 追加
 # DB初期化
 init_db()
+st.sidebar.write(f"Gemini Library Version: {genai.__version__}") # これを追記
 
 # アプリのタイトル
 st.title("AIニュース要約アプリ 🚀")

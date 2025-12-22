@@ -40,7 +40,7 @@ def summarize_with_gemini(title, content):
     # 3. モデルの指定方法を修正 (404対策)
     # 名前は 'gemini-1.5-flash' 固定にします
     try:
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        model = genai.GenerativeModel('gemini-1.0-pro')
         
         # 内容がNoneまたは非常に短い場合の補完
         safe_content = content if (content and len(content) > 10) else "詳細内容はリンク先を参照してください。"
