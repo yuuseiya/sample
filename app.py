@@ -5,9 +5,11 @@ from news_service import get_latest_news, summarize_with_gemini
 # DB初期化
 init_db()
 
+# アプリのタイトル
 st.title("AIニュース要約アプリ 🚀")
 keyword = st.text_input("気になるキーワードを入力してください", "Python")
 
+# ニュースを取得
 if st.button("ニュースを取得"):
     articles = get_latest_news(keyword)
     
