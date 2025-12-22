@@ -8,7 +8,7 @@ GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
 
 # Geminiの設定
 genai.configure(api_key=GEMINI_API_KEY)
-model = genai.GenerativeModel('gemini-1.5-flash')
+model = genai.GenerativeModel('gemini-1.5-flash-latest')
 
 def get_latest_news(keyword):
     """News APIでニュースを取得する"""
