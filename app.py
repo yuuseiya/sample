@@ -1,26 +1,54 @@
 import streamlit as st
 from database import init_db, save_article
+from news_service import get_latest_news, summarize_with_gemini
 
+# DB初期化
 init_db()
 
-st.title("AIニュース要約アプリ")
+st.title("AIニュース要約アプリ 🚀")
 keyword = st.text_input("気になるキーワードを入力してください", "Python")
 
 if st.button("ニュースを取得"):
-    st.write(f"{keyword}に関するニュースを検索中...")
-    # ここにニュース取得と要約の処理を書いていきます
+    articles = get_latest_news(keyword)
+    
+    if not articles:
+        st.warning("ニュースが見つかりませんでした。")
+    else:
+        for article in articles:
+            title = article['title']
+            url = article['url']
+            content = article['description'] or article['content'] # 内容が空の場合の対策
+            
+            with st.spinner(f'「{title[:20]}...」を要約中...'):
+                # 1. Geminiで要約
+                summary = summarize_with_gemini(title, content)
+                
+                # 2. データベースに保存
+                save_article(keyword, title, summary, url)
+                
+                # 3. 画面に表示
+                st.markdown(f"### {title}")
+                st.info(summary)
+                st.write(f"[記事元を見る]({url})")
+                st.divider()
+        
+        st.success("全てのニュースの取得と保存が完了しました！")
 
-    # --- ここに本来はAPI取得の処理が入ります ---
-    # 仮のデータで保存の動きをテストしてみます
-    temp_title = f"{keyword}の最新情報"
-    temp_summary = "これはニュースの要約テストです。"
-    temp_url = "https://example.com"
-    
-    # データベースに保存
-    save_article(keyword, temp_title, temp_summary, temp_url)
-    
-    # 画面に表示
-    st.success("ニュースを取得し、データベースに保存しました！")
-    st.subheader(temp_title)
-    st.write(temp_summary)
-    st.write(f"[記事を読む]({temp_url})")
+# 最近の要約履歴
+st.write("---") # 区切り線
+st.header("最近の要約履歴 📚")
+
+# データベースから全データを取得
+history = get_all_articles()
+
+if not history:
+    st.write("履歴はまだありません。")
+else:
+    for row in history:
+        # データの取り出し（database.pyのSELECT順に対応）
+        h_keyword, h_title, h_summary, h_url = row
+        
+        # 折りたたみパネルで表示
+        with st.expander(f"[{h_keyword}] {h_title}"):
+            st.info(h_summary)
+            st.write(f"[元の記事を見る]({h_url})")
