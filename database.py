@@ -1,32 +1,30 @@
 import sqlite3
 
-# データベース名を一新
+# データベース名
 DB_NAME = 'news_final.db' 
 
-#データベースの初期設定
 def init_db():
     conn = sqlite3.connect(DB_NAME)
     c = conn.cursor()
+    # urlに UNIQUE を追加して、同じURLの記事が重複して保存されないように設定
     c.execute('''CREATE TABLE IF NOT EXISTS articles
-                 (keyword TEXT, title TEXT, summary TEXT, url TEXT)''')
+                 (keyword TEXT, title TEXT, summary TEXT, url TEXT UNIQUE)''')
     conn.commit()
     conn.close()
 
-# データベースに保存
 def save_article(keyword, title, summary, url):
     conn = sqlite3.connect(DB_NAME)
     c = conn.cursor()
-    # 4つのデータ（?が4つ）を保存するようにします
-    c.execute('INSERT INTO articles (keyword, title, summary, url) VALUES (?, ?, ?, ?)', 
+    # INSERT OR IGNORE: すでに同じURLがあれば保存せず無視する（エラーにならない）
+    c.execute('INSERT OR IGNORE INTO articles (keyword, title, summary, url) VALUES (?, ?, ?, ?)', 
               (keyword, title, summary, url))
     conn.commit()
     conn.close()
 
-# データベースから全てのデータを取り出す
 def get_all_articles():
     conn = sqlite3.connect(DB_NAME)
     c = conn.cursor()
-    # 保存されている4つの列を取り出します
+    # 最新順（rowid DESC）で取得
     c.execute('SELECT keyword, title, summary, url FROM articles ORDER BY rowid DESC')
     rows = c.fetchall()
     conn.close()
