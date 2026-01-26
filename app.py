@@ -2,6 +2,22 @@ import streamlit as st
 from database import init_db, save_article, get_all_articles
 from news_service import get_latest_news, summarize_with_gemini
 
+import streamlit as st
+
+st.write("--- キー読み込みテスト ---")
+
+# NEWS_API_KEY があるか確認
+if "NEWS_API_KEY" in st.secrets:
+    key = st.secrets["NEWS_API_KEY"]
+    # 最初の3文字だけ表示して確認（全部見せると危険なので）
+    st.success(f"NEWS_API_KEY を認識しました: {key[:3]}*****")
+else:
+    st.error("❌ secrets.toml から NEWS_API_KEY が見つかりません！")
+
+st.write("-----------------------")
+
+
+
 # ページ設定
 st.set_page_config(page_title="AIニュース要約", page_icon="🚀")
 
