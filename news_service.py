@@ -14,9 +14,7 @@ except Exception:
 # 2. Gemini設定
 genai.configure(api_key=GEMINI_API_KEY)
 
-# -------------------------------------------------------
 # 【新機能】使えるモデルを自動で探す関数
-# -------------------------------------------------------
 def get_working_model():
     """
     ユーザーの環境で実際に使えるモデル名（gemini-pro等）を
@@ -82,7 +80,7 @@ def summarize_with_gemini(title, content):
     自動検出したモデルを使って要約する
     """
     try:
-        # ここで、さっき自動で見つけたモデル名を使う
+        # 自動で見つけたモデル名を使う
         model = genai.GenerativeModel(USED_MODEL_NAME)
         
         target_text = content if (content and len(content) > 10) else "（本文情報なし）"
