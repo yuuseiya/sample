@@ -1,86 +1,65 @@
 import streamlit as st
-from database import init_db, save_article, get_all_articles
-from news_service import get_latest_news, summarize_with_gemini
+import requests
 
-import streamlit as st
+st.title("🚑 ニュース取得 緊急診断モード")
 
-st.write("--- キー読み込みテスト ---")
+# 1. APIキーの確認
+try:
+    api_key = st.secrets["NEWS_API_KEY"]
+    st.success(f"✅ APIキー読み込み成功: {api_key[:4]}****")
+except:
+    st.error("❌ secrets.toml から APIキーが読み込めません。")
+    st.stop()
 
-# NEWS_API_KEY があるか確認
-if "NEWS_API_KEY" in st.secrets:
-    key = st.secrets["NEWS_API_KEY"]
-    # 最初の3文字だけ表示して確認（全部見せると危険なので）
-    st.success(f"NEWS_API_KEY を認識しました: {key[:3]}*****")
-else:
-    st.error("❌ secrets.toml から NEWS_API_KEY が見つかりません！")
-
-st.write("-----------------------")
-
-
-
-# ページ設定
-st.set_page_config(page_title="AIニュース要約", page_icon="🚀")
-
-# DB初期化（アプリ起動時に必ず実行）
-init_db()
-
-# アプリのタイトル
-st.title("AIニュース要約アプリ 🚀")
-keyword = st.text_input("気になるキーワードを入力してください", "Python")
-
-# ニュースを取得ボタン
-if st.button("ニュースを取得"):
-    if not keyword:
-        st.warning("キーワードを入力してください。")
-    else:
-        articles = get_latest_news(keyword)
+# 2. 診断ボタン
+if st.button("診断開始"):
+    st.write("---")
+    
+    # 【テストA】トップニュース取得（キーワードなし・最も成功率が高い）
+    st.subheader("テストA: 日本のトップニュース (top-headlines)")
+    url_a = f"https://newsapi.org/v2/top-headlines?country=jp&pageSize=3&apiKey={api_key}"
+    
+    try:
+        resp_a = requests.get(url_a)
+        data_a = resp_a.json()
         
-        if not articles:
-            st.warning("ニュースが見つかりませんでした。別のキーワードを試してください。")
+        if resp_a.status_code == 200:
+            count = data_a.get("totalResults", 0)
+            if count > 0:
+                st.success(f"✅ 成功！取得数: {count}件")
+                for a in data_a['articles'][:2]:
+                    st.write(f"- {a['title']}")
+            else:
+                st.warning("⚠️ エラーではないが、記事が0件です。")
+                st.json(data_a)
         else:
-            # プログレスバー（進行状況）の表示
-            progress_text = "ニュースを要約中..."
-            my_bar = st.progress(0, text=progress_text)
-            total_articles = len(articles)
-
-            for i, article in enumerate(articles):
-                title = article['title']
-                url = article['url']
-                # descriptionがNoneの場合はcontentを使う、両方なければ空文字
-                content = article.get('description') or article.get('content') or ""
-                
-                # Geminiで要約
-                summary = summarize_with_gemini(title, content)
-                
-                # データベースに保存
-                save_article(keyword, title, summary, url)
-                
-                # 画面に表示
-                st.markdown(f"### {title}")
-                st.info(summary)
-                st.write(f"[記事元を見る]({url})")
-                st.divider()
-
-                # プログレスバー更新
-                my_bar.progress((i + 1) / total_articles, text=f"{i+1}/{total_articles} 件完了")
+            st.error(f"❌ 失敗 (Status: {resp_a.status_code})")
+            st.json(data_a) # エラー内容を表示
             
-            my_bar.empty() # バーを消す
-            st.success("全てのニュースの取得と保存が完了しました！")
+    except Exception as e:
+        st.error(f"通信エラー: {e}")
 
-# --- 履歴セクション ---
-st.write("---")
-st.header("最近の要約履歴 📚")
+    st.write("---")
 
-history = get_all_articles()
-
-if not history:
-    st.write("履歴はまだありません。")
-else:
-    for row in history:
-        # 列数が合わない場合のエラー回避
-        if len(row) == 4:
-            h_keyword, h_title, h_summary, h_url = row
+    # 【テストB】キーワード検索 (everything)
+    st.subheader("テストB: キーワード検索 'Python' (everything)")
+    url_b = f"https://newsapi.org/v2/everything?q=Python&sortBy=publishedAt&pageSize=3&apiKey={api_key}"
+    
+    try:
+        resp_b = requests.get(url_b)
+        data_b = resp_b.json()
+        
+        if resp_b.status_code == 200:
+            count = data_b.get("totalResults", 0)
+            if count > 0:
+                st.success(f"✅ 成功！取得数: {count}件")
+            else:
+                st.error("❌ 失敗: 記事が0件でした。")
+                st.write("考えられる原因: 無料プランの制限で、最新記事がインデックスされていない可能性があります。")
+                st.json(data_b)
+        else:
+            st.error(f"❌ 失敗 (Status: {resp_b.status_code})")
+            st.json(data_b)
             
-            with st.expander(f"[{h_keyword}] {h_title}"):
-                st.write(h_summary)
-                st.markdown(f"[元の記事を見る]({h_url})")
+    except Exception as e:
+        st.error(f"通信エラー: {e}")
