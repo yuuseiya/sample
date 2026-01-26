@@ -14,6 +14,34 @@ except Exception:
 # 2. Gemini設定
 genai.configure(api_key=GEMINI_API_KEY)
 
+# -------------------------------------------------------
+# 【新機能】使えるモデルを自動で探す関数
+# -------------------------------------------------------
+def get_working_model():
+    """
+    ユーザーの環境で実際に使えるモデル名（gemini-pro等）を
+    APIに問い合わせて自動取得する。
+    """
+    try:
+        # APIに「使えるモデル一覧」を問い合わせる
+        for m in genai.list_models():
+            # "generateContent"（文章生成）に対応しているモデルを探す
+            if 'generateContent' in m.supported_generation_methods:
+                name = m.name
+                # "flash" か "pro" がつく最新モデルを優先的に採用
+                if 'flash' in name or 'pro' in name:
+                    return name
+        
+        # もし見つからなければ基本のモデル名を返す
+        return 'models/gemini-pro'
+    except Exception:
+        # リスト取得さえ失敗した場合は最後の手段
+        return 'gemini-pro'
+
+# 起動時に一度だけモデル名を決定しておく
+USED_MODEL_NAME = get_working_model()
+# -------------------------------------------------------
+
 def fetch_from_api(url):
     """APIを叩いて記事リストを返す共通関数"""
     try:
@@ -51,11 +79,11 @@ def get_latest_news(keyword):
 
 def summarize_with_gemini(title, content):
     """
-    モデルを 'gemini-pro' に変更して安定化
+    自動検出したモデルを使って要約する
     """
     try:
-        # 【修正】ここでエラーが出ていたので、一番安定しているモデルに変更しました
-        model = genai.GenerativeModel('gemini-pro')
+        # ここで、さっき自動で見つけたモデル名を使う
+        model = genai.GenerativeModel(USED_MODEL_NAME)
         
         target_text = content if (content and len(content) > 10) else "（本文情報なし）"
         
@@ -79,4 +107,5 @@ def summarize_with_gemini(title, content):
             return "※ AIの安全基準により要約できませんでした。"
 
     except Exception as e:
-        return f"要約エラー: {str(e)}"
+        # 万が一エラーが出たら、モデル名も一緒に表示して原因をわかりやすくする
+        return f"要約エラー (モデル: {USED_MODEL_NAME}): {str(e)}"
